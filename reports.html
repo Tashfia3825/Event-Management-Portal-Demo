@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Event Management Portal — Reports / Export</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<!-- IMPORTANT: "with-sidebar" enables the fixed left nav style -->
+<body class="protected with-sidebar">
+  <!-- Sidebar (same look as your screenshot) -->
+  <aside class="sidebar">
+    <div class="brand">
+
+      <h2>Event Management Portal</h2>
+    </div>
+
+      <nav class="side-nav" id="sideNav">
+        <a href="dashboard.html">Home</a>
+        <a href="calendar.html">Calendar</a>
+        <a href="vendors.html">Vendors</a>
+        <a href="private-events.html">Private Events</a>
+        <a href="reports.html" class="active">Reports / Export </a>
+      </nav>
+
+      <div class="userline">
+        <span id="whoami"></span>
+        <button class="btn-ghost logout" id="logoutBtn">Logout</button>
+      </div>
+    </aside>
+
+    <!-- RIGHT: page content -->
+    <section class="content">
+      <main class="container">
+        <h1 class="page-title">Reports / Export</h1>
+
+        <section class="toolbar">
+          <div class="toolbar-group">
+            <label for="yearSelect">Year</label>
+            <select id="yearSelect"></select>
+          </div>
+
+          <button id="exportCalendar" class="btn-primary">Export Calendar (CSV)</button>
+          <button id="exportVendors" class="btn-ghost">Export Vendors (CSV)</button>
+          <button id="exportPrivate" class="btn-ghost">Export Private Events (CSV)</button>
+          <button id="exportPerf" class="btn-ghost">Export Performance Summary (CSV)</button>
+          <button id="printBtn" class="btn-ghost">Print</button>
+        </section>
+
+        <section class="card-grid">
+          <div class="card">
+            <h2>What’s included</h2>
+            <ul>
+              <li><strong>Calendar export</strong>: merges vendor scheduled dates, private events, and UI chips for selected year.</li>
+              <li><strong>Vendors export</strong>: vendor list (base + locally added), contact, tags, rating (stars or thumbs), scheduled dates.</li>
+              <li><strong>Private events export</strong>: date, name, type, location, vendors, guests, status, notes.</li>
+              <li><strong>Performance summary</strong>: vendor bookings in selected year + current rating, sorted by most booked.</li>
+            </ul>
+            <p class="footnote">Download sample data as CSV for spreadsheet review or print the page.</p>
+          </div>
+
+          <div class="card">
+            <h2>Legend</h2>
+            <div class="legend">
+              <span class="dot mus">Musicians</span>
+              <span class="dot food">Food Trucks</span>
+              <span class="dot deco">Decor/Flowers</span>
+              <span class="dot priv">Private Event</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </section>
+  </div>
+
+  <!-- Scripts -->
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script>
+    (function(){
+    // ===== Helpers =====
+    const pad = n => String(n).padStart(2,'0');
+    const sameYear = (iso, y) => {
+      if(!iso) return false;
+      const d = new Date(iso);
+      return !isNaN(d) && d.getFullYear() === y;
+    };
+    const asISO = (s) => (typeof s === 'string' ? s : (s && s.date) ? s.date : '');
+
+    function downloadCSV(filename, rows, sep=',') {
+      const esc = v => {
+        if (v === null || v === undefined) v = '';
+        v = String(v);
+        if (/[",\n\r]/.test(v)) v = '"' + v.replace(/"/g, '""') + '"';
+        return v;
+      };
+      let csv = '';
+      if (rows.length && !Array.isArray(rows[0])) {
+        const header = Object.keys(rows[0]);
+        csv += header.map(esc).join(sep) + '\r\n';
+        rows.forEach(r=>{ csv += header.map(k => esc(r[k])).join(sep) + '\r\n'; });
+      } else {
+        rows.forEach(r=>{ csv += r.map(esc).join(sep) + '\r\n'; });
+      }
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    // ===== Year select =====
+    const yearSel = document.getElementById('yearSelect');
+    (function buildYearSelect(){
+      const now = new Date();
+      const start = now.getFullYear() - 1;
+      for(let y = start; y <= start + 3; y++){
+        const o = document.createElement('option');
+        o.value = y; o.textContent = y;
+        if (y === now.getFullYear()) o.selected = true;
+        yearSel.appendChild(o);
+      }
+    })();
+
+    // ===== Data =====
+    function mergedVendors(){
+      const base = (window.DEMO_DATA?.vendors)||[];
+      const extra = JSON.parse(localStorage.getItem('DEMO_VENDORS')||'[]');
+      return [...base, ...extra].sort((a,b)=> a.name.localeCompare(b.name));
+    }
+
+    // ===== Vendors export (fix ScheduledDates formatting) =====
+    function exportVendorsCSV(){
+      const rows = mergedVendors().map(v=>{
+        const sched = (v.scheduled||[])
+          .map(s => {
+            const iso = asISO(s);
+            // include event name if present
+            const ev = (s && s.event) ? ` (${s.event})` : '';
+            return iso ? (iso + ev) : '';
+          })
+          .filter(Boolean)
+          .join(', ');
+        return {
+          Vendor: v.name,
+          Category: v.category,
+          Tags: (v.tags||[]).join(', '),
+          Phone: v.phone || '',
+          Email: v.email || '',
+          RatingStars: (v.rating ?? ''),
+          RatingThumbs: (v.thumb ?? ''), // -1=👎, 1=👍, 2=👍👍 (optional)
+          Recommendations: (v.recommendations||[]).join(' • '),
+          ScheduledDates: sched
+        };
+      });
+      downloadCSV('vendors_export.csv', rows);
+    }
+
+    // ===== Private events export =====
+    function exportPrivateEventsCSV(){
+      const rows = (window.DEMO_DATA?.privateEvents||[])
+        .slice()
+        .sort((a,b)=> a.date.localeCompare(b.date))
+        .map(e=>({
+          Date: e.date,
+          Name: e.name,
+          Type: e.type,
+          Location: e.location,
+          Vendors: (e.vendors||[]).join(', '),
+          Guests: e.guests ?? '',
+          Status: e.status ?? '',
+          Notes: e.notes ?? ''
+        }));
+      downloadCSV('private_events_export.csv', rows);
+    }
+
+    // ===== Calendar export (merged) — robust to string or object schedules =====
+    function exportCalendarCSV(){
+      const y = parseInt(yearSel.value, 10);
+      const rows = [];
+
+      // Vendor schedules
+      mergedVendors().forEach(v=>{
+        (v.scheduled||[]).forEach(s=>{
+          const iso = asISO(s);
+          if (sameYear(iso, y)) {
+            rows.push({
+              Date: iso,
+              Source: 'VendorSchedule',
+              Event: v.name + ((s && s.event) ? ` — ${s.event}` : ''),
+              Type: v.category,
+              Vendors: v.name,
+              Guests: '',
+              Status: '',
+              Notes: (v.tags||[]).join(', ')
+            });
+          }
+        });
+      });
+
+      // Private events
+      (window.DEMO_DATA?.privateEvents||[]).forEach(e=>{
+        if (sameYear(e.date, y)) {
+          rows.push({
+            Date: e.date,
+            Source: 'PrivateEvent',
+            Event: e.name,
+            Type: 'Private Event',
+            Vendors: (e.vendors||[]).join(', '),
+            Guests: e.guests ?? '',
+            Status: e.status ?? '',
+            Notes: e.notes ?? ''
+          });
+        }
+      });
+
+      // UI chips
+      (window.DEMO_DATA?.sampleEvents||[]).forEach(c=>{
+        if (sameYear(c.date, y)) {
+          const labelToType = { mus:'Musician', food:'Food Truck', deco:'Decor/Flowers', priv:'Private Event' };
+          rows.push({
+            Date: c.date,
+            Source: 'CalendarChip',
+            Event: c.label,
+            Type: labelToType[c.type] || c.type,
+            Vendors: '',
+            Guests: '',
+            Status: '',
+            Notes: 'UI chip'
+          });
+        }
+      });
+
+      rows.sort((a,b)=> a.Date.localeCompare(b.Date) || a.Event.localeCompare(b.Event));
+      downloadCSV(`calendar_${y}.csv`, rows);
+    }
+
+    // ===== Performance Summary export (fix object schedule handling) =====
+    function exportPerformanceCSV(){
+      const y = parseInt(yearSel.value, 10);
+      const rows = mergedVendors().map(v=>{
+        const scheduled = (v.scheduled||[])
+          .map(s=>asISO(s))
+          .filter(iso=>sameYear(iso, y))
+          .sort();
+        return {
+          Vendor: v.name,
+          Category: v.category,
+          BookingsThisYear: scheduled.length,
+          RatingStars: (v.rating ?? ''),
+          RatingThumbs: (v.thumb ?? ''),
+          LastScheduled: scheduled.slice(-1)[0] || ''
+        };
+      })
+      .sort((a,b)=> (b.BookingsThisYear - a.BookingsThisYear) || a.Vendor.localeCompare(b.Vendor));
+
+      downloadCSV(`performance_${y}.csv`, rows);
+    }
+
+    // ===== Wire up buttons =====
+    document.getElementById('exportVendors').addEventListener('click', exportVendorsCSV);
+    document.getElementById('exportPrivate').addEventListener('click', exportPrivateEventsCSV);
+    document.getElementById('exportCalendar').addEventListener('click', exportCalendarCSV);
+    document.getElementById('exportPerf').addEventListener('click', exportPerformanceCSV);
+    document.getElementById('printBtn').addEventListener('click', ()=>window.print());
+    })();
+  </script>
+</body>
+</html>

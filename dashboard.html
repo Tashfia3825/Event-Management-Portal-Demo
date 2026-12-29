@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Event Management Portal — Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<!-- IMPORTANT: "with-sidebar" enables the fixed left nav style -->
+<body class="protected with-sidebar">
+  <!-- Sidebar (same look as your screenshot) -->
+  <aside class="sidebar">
+    <div class="brand">
+
+      <h2>Event Management Portal</h2>
+    </div>
+
+      <nav class="side-nav" id="sideNav">
+        <a href="dashboard.html">Home</a>
+        <a href="calendar.html">Calendar</a>
+        <a href="vendors.html">Vendors</a>
+        <a href="private-events.html">Private Events</a>
+        <a href="reports.html">Reports / Export </a>
+      </nav>
+
+      <div class="userline">
+        <span id="whoami"></span>
+        <button class="btn-ghost logout" id="logoutBtn">Logout</button>
+      </div>
+    </aside>
+
+    <!-- RIGHT: Content -->
+    <section class="content">
+      <h1 class="page-title">Welcome</h1>
+
+      <section class="card-grid">
+        <a class="card" href="calendar.html">
+          <h2>Calendar &amp; Year View (rows)</h2>
+          <p>Excel-style table for the full year; closed days, business hours, holidays &amp; overrides.</p>
+        </a>
+
+        <a class="card" href="vendors.html">
+          <h2>Vendors &amp; Partners</h2>
+          <p>Alphabet jump, top-5 view, star ratings, recommendations, images &amp; color tags.</p>
+        </a>
+
+        <a class="card" href="private-events.html">
+          <h2>Private Events</h2>
+          <p>Event list with “More Details” row expansion; color coded like Outlook.</p>
+        </a>
+
+        <a class="card" href="vendor-form.html">
+          <h2>Add / Delete Vendor</h2>
+          <p>Wireframe form to create vendors (with images) and delete existing ones.</p>
+        </a>
+
+        <a class="card" href="reports.html">
+          <h2>Reports / Export </h2>
+          <p>Export calendar to CSV, print current table, vendor &amp; private event exports.</p>
+        </a>
+      </section>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

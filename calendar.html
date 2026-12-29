@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Event Management Portal — Calendar</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Page-specific helpers (unchanged) */
+    .list-scroller {
+      max-height: 70vh;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+    }
+    /* ✅ FULL GRID like Google Calendar (unchanged) */
+    #dateTable { border-collapse: collapse; width: 100%; table-layout: fixed; }
+    #dateTable thead th { position: sticky; top: 0; z-index: 1; background: var(--rose-100); }
+    #dateTable th, #dateTable td { border: 1px solid var(--line); padding: 10px; vertical-align: top; background: #fff; }
+    #dateTable td.now, #dateTable th.now { background: #fff9e6; } /* highlight "today" */
+    .w-date { width: 140px; }
+    .w-dow  { width: 120px; }
+    .wrap   { white-space: normal; }
+    .list-scroller { border-radius: 14px; }
+  </style>
+</head>
+<!-- IMPORTANT: "with-sidebar" enables the fixed left nav style -->
+<body class="protected with-sidebar">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+
+      <h2>Event Management Portal</h2>
+    </div>
+      <nav class="side-nav" id="sideNav">
+        <a href="dashboard.html">Home</a>
+        <a href="calendar.html">Calendar</a>
+        <a href="vendors.html">Vendors</a>
+        <a href="private-events.html">Private Events</a>
+        <a href="reports.html">Reports / Export </a>
+      </nav>
+
+      <div class="userline">
+        <span id="whoami"></span>
+        <button class="btn-ghost logout" id="logoutBtn">Logout</button>
+      </div>
+    </aside>
+
+    <!-- RIGHT: Content (your original page intact) -->
+    <section class="content">
+      <div class="container"><!-- keep your old centered width -->
+        <h1 class="page-title"> Calendar </h1>
+
+        <section class="toolbar">
+          <div class="toolbar-group">
+            <label for="yearSelect">Year</label>
+            <select id="yearSelect"></select>
+          </div>
+          <div class="toolbar-group">
+            <label for="monthSelect">Month</label>
+            <select id="monthSelect">
+              <option value="all" selected>All</option>
+              <option value="0">January</option>
+              <option value="1">February</option>
+              <option value="2">March</option>
+              <option value="3">April</option>
+              <option value="4">May</option>
+              <option value="5">June</option>
+              <option value="6">July</option>
+              <option value="7">August</option>
+              <option value="8">September</option>
+              <option value="9">October</option>
+              <option value="10">November</option>
+              <option value="11">December</option>
+            </select>
+          </div>
+          <div class="toolbar-group">
+            <label>Business Hours</label>
+            <span class="hint" id="bhLabel">—</span>
+          </div>
+          <div class="toolbar-group">
+            <label>Closed Days</label>
+            <span class="hint" id="closedLabel">—</span>
+          </div>
+          <div class="toolbar-group">
+            <label>Holiday Overrides</label>
+            <span class="hint" id="holLabel">—</span>
+          </div>
+
+          <button class="btn-ghost" id="jumpToday">Jump to Today</button>
+          <button class="btn-ghost" id="exportCsvBtn">Export CSV</button>
+          <button class="btn-ghost" onclick="window.print()">Print</button>
+        </section>
+
+        <div class="list-scroller" id="listScroller">
+          <table class="table" id="dateTable">
+            <thead>
+              <tr>
+                <th class="w-date">Date</th>
+                <th class="w-dow">Day</th>
+                <th>Open/close</th>
+                <th>Musicians</th>
+                <th>Food Trucks</th>
+                <th>Decor/Flowers</th>
+                <th>Private Events</th>
+              </tr>
+            </thead>
+            <tbody id="dateBody" aria-live="polite"></tbody>
+          </table>
+        </div>
+
+        <div class="legend" style="margin-top:10px">
+          <span class="dot mus">Musicians</span>
+          <span class="dot food">Food Trucks</span>
+          <span class="dot deco">Decor/Flowers</span>
+          <span class="dot priv">Private Event</span>
+          <span class="dot closed">Closed</span>
+          <span class="dot after-hours">Outside Business Hours</span>
+        </div>
+      </div>
+    </section>
+  </div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+ <script>
+(function(){
+  /* ===== Minimal auth reuse (works with sidebar too) ===== */
+  (function(){
+    const ses = JSON.parse(localStorage.getItem('DEMO_SESSION') || sessionStorage.getItem('DEMO_SESSION') || 'null');
+    if(!ses){ location.href='index.html'; return; }
+    document.getElementById('whoami').textContent = ses.email + ' · ' + ses.role;
+    document.getElementById('logoutBtn')?.addEventListener('click',()=>{
+      localStorage.removeItem('DEMO_SESSION'); sessionStorage.removeItem('DEMO_SESSION');
+      location.href='index.html';
+    });
+  })();
+
+  /* ===== Helpers & labels (now scoped; won’t collide with app.js) ===== */
+  const pad = n => String(n).padStart(2,'0');
+  const toUS = (y,m,d) => `${pad(m+1)}/${pad(d)}/${y}`;
+  const dayNamesLong = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const BH = window.DEMO_DATA.businessHours;
+  const openDays = new Set(BH.openDays);
+  const closedDays = new Set(BH.closedDays);
+  const overridesOpen = new Set(window.DEMO_DATA.holidayOverridesOpen);
+  const chips = window.DEMO_DATA.sampleEvents || [];
+  const vendors = (window.DEMO_DATA.vendors||[]);
+  const privates = (window.DEMO_DATA.privateEvents||[]);
+
+  document.getElementById('bhLabel').textContent =
+    ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].filter((_,i)=>openDays.has(i)).join(', ')
+    + ` ${BH.openTime}-${BH.closeTime}`;
+  document.getElementById('closedLabel').textContent =
+    ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].filter((_,i)=>closedDays.has(i)).join(', ');
+  document.getElementById('holLabel').textContent = [...overridesOpen].join(', ');
+
+  /* ===== Build year select ===== */
+  const yearSel = document.getElementById('yearSelect');
+  (function buildYear(){
+    const now = new Date(); const start = now.getFullYear()-1;
+    for(let y=start; y<=start+3; y++){
+      const o=document.createElement('option'); o.value=y; o.textContent=y;
+      if(y===now.getFullYear()) o.selected = true; yearSel.appendChild(o);
+    }
+  })();
+  const monthSel = document.getElementById('monthSelect');
+
+  /* ===== Open/Closed helpers ===== */
+  const isOverrideOpen = dt => overridesOpen.has(`${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`);
+  function isOpen(dt){
+    if(isOverrideOpen(dt)) return true;
+    const wd = dt.getDay();
+    if(closedDays.has(wd)) return false;
+    if(openDays.has(wd)) return true;
+    return false;
+  }
+
+  function gatherForDate(y,m,d){
+    const iso = `${y}-${pad(m+1)}-${pad(d)}`;
+    const buckets = { mus:[], food:[], deco:[], priv:[] };
+
+    vendors.forEach(v=>{
+      (v.scheduled||[]).forEach(s=>{
+        if(s.date === iso){
+          const label = v.name + (s.event?` — ${s.event}`:'');
+          if(v.category === 'Musician') buckets.mus.push(label);
+          else if(v.category === 'Food Truck') buckets.food.push(label);
+          else if(v.category === 'Decor/Flowers') buckets.deco.push(label);
+        }
+      });
+    });
+
+    (privates||[]).forEach(e=>{
+      if(e.date === iso) buckets.priv.push(e.name + (e.location?` @ ${e.location}`:''));
+    });
+
+    (chips||[]).forEach(c=>{
+      if(c.date === iso){
+        if(c.type==='mus') buckets.mus.push(c.label);
+        else if(c.type==='food') buckets.food.push(c.label);
+        else if(c.type==='deco') buckets.deco.push(c.label);
+        else if(c.type==='priv') buckets.priv.push(c.label);
+      }
+    });
+
+    return buckets;
+  }
+
+  /* ===== Render table ===== */
+  const tbody = document.getElementById('dateBody');
+  const scroller = document.getElementById('listScroller');
+
+  function render(){
+    const y = parseInt(yearSel.value,10);
+    const mFilter = monthSel.value;
+    tbody.innerHTML = '';
+
+    const todayIso = new Date().toISOString().slice(0,10);
+    const months = mFilter === 'all' ? [...Array(12).keys()] : [parseInt(mFilter,10)];
+
+    months.forEach(m=>{
+      const dim = new Date(y, m+1, 0).getDate();
+      for(let d=1; d<=dim; d++){
+        const dt = new Date(y,m,d);
+        const tr = document.createElement('tr');
+        const iso = `${y}-${pad(m+1)}-${pad(d)}`;
+        const isToday = iso === todayIso;
+
+        const tdDate = document.createElement('td'); tdDate.className='w-date' + (isToday?' now':'');
+        tdDate.textContent = toUS(y,m,d);
+        const tdDow = document.createElement('td'); tdDow.className='w-dow' + (isToday?' now':'');
+        tdDow.textContent = dayNamesLong[dt.getDay()];
+
+        const tdOpen = document.createElement('td');
+        const open = isOpen(dt);
+        tdOpen.textContent = open ? 'Open' : (isOverrideOpen(dt)?'Open (Holiday Override)':'Closed');
+        if(!open) tdOpen.classList.add('closed');
+
+        const { mus, food, deco, priv } = gatherForDate(y,m,d);
+        const tdMus  = document.createElement('td'); tdMus.className='wrap'; tdMus.textContent  = mus.join(' • ');
+        const tdFood = document.createElement('td'); tdFood.className='wrap'; tdFood.textContent = food.join(' • ');
+        const tdDeco = document.createElement('td'); tdDeco.className='wrap'; tdDeco.textContent = deco.join(' • ');
+        const tdPriv = document.createElement('td'); tdPriv.className='wrap'; tdPriv.textContent = priv.join(' • ');
+
+        [tdDate, tdDow, tdOpen, tdMus, tdFood, tdDeco, tdPriv].forEach(td=>tr.appendChild(td));
+        tbody.appendChild(tr);
+      }
+    });
+
+    scroller.scrollTop = 0;
+  }
+
+  yearSel.addEventListener('change', render);
+  monthSel.addEventListener('change', render);
+
+  /* ===== Jump to Today ===== */
+  document.getElementById('jumpToday').addEventListener('click', ()=>{
+    const now = new Date();
+    yearSel.value = now.getFullYear();
+    monthSel.value = String(now.getMonth());
+    render();
+    const rows = [...tbody.querySelectorAll('tr')];
+    const idx = rows.findIndex(r => r.children[0].classList.contains('now'));
+    if(idx>-1){
+      const target = rows[idx];
+      scroller.scrollTo({ top: target.offsetTop - 40, behavior: 'smooth' });
+    }
+  });
+
+  /* ===== CSV Export ===== */
+  document.getElementById('exportCsvBtn').addEventListener('click', ()=>{
+    const rows = [['Date','Day','Open?','Musicians','Food Trucks','Decor/Flowers','Private Events']];
+    [...tbody.querySelectorAll('tr')].forEach(tr=>{
+      rows.push([...tr.children].map(td=>td.textContent));
+    });
+    const csv = rows.map(r=>r.map(v=>{
+      v = String(v??'');
+      if(/[",\n\r]/.test(v)) v = '"' + v.replace(/"/g,'""') + '"';
+      return v;
+    }).join(',')).join('\r\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    const a = document.createElement('a');
+    const y = yearSel.value;
+    const m = monthSel.value==='all' ? 'ALL' : String(parseInt(monthSel.value,10)+1).padStart(2,'0');
+    a.href = URL.createObjectURL(blob);
+    a.download = `Demo_Calendar_List_${y}_${m}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  /* ===== First paint ===== */
+  render();
+})();
+</script>
+</body>
+</html>

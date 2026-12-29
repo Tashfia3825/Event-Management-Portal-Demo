@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Event Management Portal — Vendors</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<!-- IMPORTANT: "with-sidebar" enables the fixed left nav style -->
+<body class="protected with-sidebar">
+  <!-- Sidebar (same look as your screenshot) -->
+  <aside class="sidebar">
+    <div class="brand">
+
+      <h2>Event Management Portal</h2>
+    </div>
+      <nav class="side-nav" id="sideNav">
+        <a href="dashboard.html">Home</a>
+        <a href="calendar.html">Calendar</a>
+        <a href="vendors.html">Vendors</a>
+        <a href="private-events.html">Private Events</a>
+        <a href="reports.html">Reports / Export </a>
+      </nav>
+      <div class="userline">
+        <span id="whoami"></span>
+        <button class="btn-ghost logout" id="logoutBtn">Logout</button>
+      </div>
+    </aside>
+
+    <!-- RIGHT: Content -->
+    <section class="content">
+      <main class="container">
+        <h1 class="page-title">Vendors &amp; Partners</h1>
+
+        <section class="toolbar">
+          <div class="toolbar-group">
+            <input id="vendorSearch" type="search" placeholder="Search vendors, tags, cuisine, genre…">
+          </div>
+          <div class="toolbar-group">
+            <label>Show</label>
+            <select id="pageSize">
+              <option value="5" selected>Top 5</option>
+              <option value="10">Top 10</option>
+              <option value="25">Top 25</option>
+              <option value="9999">All</option>
+            </select>
+          </div>
+          <div class="toolbar-group">
+            <a class="btn-ghost" href="vendor-form.html">+ Add Vendor</a>
+          </div>
+        </section>
+
+        <div class="vendors-layout">
+          <aside class="alpha-rail" id="alphaRail" aria-label="Alphabet Jump"></aside>
+
+          <section class="table-wrap">
+            <table class="table" id="vendorsTable">
+              <thead>
+                <tr>
+                  <th>Image</th>
+                  <th>Vendor</th>
+                  <th>Category/Tags</th>
+                  <th>Contact</th>
+                  <th>Scheduled (with Event)</th>
+                  <th>Recommendations</th>
+                  <th>Performance ★</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="vendorsBody" aria-live="polite"></tbody>
+            </table>
+
+            <div class="pager">
+              <button id="prevPage" class="btn-ghost">Prev</button>
+              <span id="pageInfo"></span>
+              <button id="nextPage" class="btn-ghost">Next</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </section>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

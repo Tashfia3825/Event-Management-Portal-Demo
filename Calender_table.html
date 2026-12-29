@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Event Management Portal — Calendar (Year Rows)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="protected">
+  <header class="topbar">
+    <div class="brand-min">
+
+      <span>Calendar</span>
+    </div>
+    <nav class="main-nav">
+      <a href="dashboard.html">Home</a>
+      <a href="calendar.html" class="active">Calendar</a>
+      <a href="vendors.html">Vendors</a>
+      <a href="private-events.html">Private Events</a>
+      <a href="reports.html">Reports / Export </a>
+    </nav>
+    <div class="user-actions">
+      <span id="whoami"></span>
+      <button class="btn-ghost" id="logoutBtn">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">Year View (Rows)</h1>
+
+    <section class="toolbar">
+      <div class="toolbar-group">
+        <label>Year</label>
+        <select id="yearSelect"></select>
+      </div>
+      <div class="toolbar-group">
+        <label>Business Hours</label>
+        <span class="hint" id="bhLabel">—</span>
+      </div>
+      <div class="toolbar-group">
+        <label>Closed Days</label>
+        <span class="hint" id="closedLabel">—</span>
+      </div>
+      <div class="toolbar-group">
+        <label>Holiday Overrides</label>
+        <span class="hint" id="holLabel">—</span>
+      </div>
+      <button class="btn-ghost" id="exportCsvBtn">Export CSV</button>
+      <button class="btn-ghost" onclick="window.print()">Print</button>
+    </section>
+
+    <div id="calendarTable" class="year-table" aria-live="polite"></div>
+
+    <div class="legend">
+      <span class="dot mus">Musicians</span>
+      <span class="dot food">Food Trucks</span>
+      <span class="dot deco">Decor/Flowers</span>
+      <span class="dot priv">Private Event</span>
+      <span class="dot closed">Closed</span>
+      <span class="dot after-hours">Outside Business Hours</span>
+    </div>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Event Management Portal — Private Events</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="protected with-sidebar">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+
+      <h2>Event Management Portal</h2>
+    </div>
+
+    <nav class="side-nav" id="sideNav">
+      <a href="dashboard.html">Home</a>
+      <a href="calendar.html">Calendar</a>
+      <a href="vendors.html">Vendors</a>
+      <a href="private-events.html" class="active">Private Events</a>
+      <a href="reports.html">Reports / Export </a>
+    </nav>
+
+    <div class="userline">
+      <span id="whoami">admin@example.com · View Only</span>
+      <button class="btn-ghost logout" id="logoutBtn">Logout</button>
+    </div>
+  </aside>
+
+  <!-- Main content (same layout as others) -->
+  <section class="content">
+    <main class="container">
+      <h1 class="page-title">Private Events</h1>
+
+      <section class="toolbar">
+        <div class="toolbar-group">
+          <label for="eventTypeFilter">Type</label>
+          <select id="eventTypeFilter">
+            <option value="">All</option>
+            <option>Wedding</option>
+            <option>Birthday</option>
+            <option>Corporate</option>
+            <option>Workshop</option>
+            <option>Private</option>
+          </select>
+        </div>
+        <div class="toolbar-group">
+          <label for="locationFilter">Location</label>
+          <input id="locationFilter" type="search" placeholder="Main Hall, Terrace, Studio…" />
+        </div>
+      </section>
+
+      <table class="table" id="privateEventsTable">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Event</th>
+            <th>Location</th>
+            <th>Vendors</th>
+            <th>Guests</th>
+            <th>Status</th>
+            <th><span class="sr-only">More</span></th>
+          </tr>
+        </thead>
+        <tbody id="privateEventsBody" aria-live="polite"></tbody>
+      </table>
+
+      <div class="legend" style="margin-top:12px">
+        <span class="dot mus">Musicians</span>
+        <span class="dot food">Food Trucks</span>
+        <span class="dot deco">Decor/Flowers</span>
+        <span class="dot priv">Private Event</span>
+      </div>
+    </main>
+  </section>
+
+  <div class="overlay" id="confirmOverlay" style="display:none">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <h2 id="confirmTitle">Delete this event?</h2>
+      <p>This removes the event from this browser's demo view.</p>
+      <div class="dialog-actions">
+        <button class="btn-ghost" id="confirmNo">Cancel</button>
+        <button class="btn-danger" id="confirmYes">Delete</button>
+      </div>
+    </div>
+  </div>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

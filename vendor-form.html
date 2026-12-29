@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Event Management Portal — Add/Delete Vendor</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="protected">
+  <header class="topbar">
+    <div class="brand-min">
+
+      <span>Add / Delete Vendor</span>
+    </div>
+
+    <nav class="main-nav">
+      <a href="dashboard.html">Home</a>
+      <a href="calendar.html">Calendar</a>
+      <a href="vendors.html">Vendors</a>
+      <a href="private-events.html">Private Events</a>
+     <a href="reports.html">Reports / Export </a>
+    </nav>
+    <div class="user-actions">
+      <span id="whoami"></span>
+      <button class="btn-ghost" id="logoutBtn">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">Create / Delete Vendor (Wireframe)</h1>
+
+    <div class="grid two">
+      <form id="addVendorForm" class="panel">
+        <h2>Add Vendor</h2>
+        <div class="form-row">
+          <label for="vName">Vendor Name</label>
+          <input id="vName" required>
+        </div>
+        <div class="form-row">
+          <label for="vCategory">Category</label>
+          <select id="vCategory">
+            <option>Food Truck</option>
+            <option>Musician</option>
+            <option>Decor/Flowers</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="vTags">Tags (comma separated)</label>
+          <input id="vTags" placeholder="Italian, Pizza / Jazz, Violin / Roses">
+        </div>
+        <div class="form-row grid two">
+          <div>
+            <label for="vPhone">Phone</label>
+            <input id="vPhone" placeholder="(xxx) xxx-xxxx">
+          </div>
+          <div>
+            <label for="vEmail">Email</label>
+            <input id="vEmail" type="email" placeholder="name@example.com">
+          </div>
+        </div>
+        <div class="form-row">
+          <label for="vImage">Image</label>
+          <input id="vImage" type="file" accept="image/*">
+          <small class="hint">Wireframe: image will preview only in the table (no upload).</small>
+        </div>
+        <button class="btn-primary" type="submit">Create Vendor</button>
+      </form>
+
+      <section class="panel">
+        <h2>Delete Vendor</h2>
+        <div class="form-row">
+          <label for="delSelect">Choose Vendor</label>
+          <select id="delSelect"></select>
+        </div>
+        <button class="btn-danger" id="deleteVendorBtn">Delete Selected</button>
+        <p class="footnote">Wireframe: changes persist in this browser via localStorage.</p>
+      </section>
+    </div>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
